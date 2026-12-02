@@ -7,6 +7,7 @@ dist/
 **/.tmp-test/
 
 # Compiled C++ binaries & object files
+build/
 *.exe
 *.o
 *.out

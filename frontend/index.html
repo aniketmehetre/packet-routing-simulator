@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Packet Metro — Live C++17 Routing Simulator &amp; Transit Sandbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Local offline-first Cytoscape.js with automatic CDN fallback -->
+  <script
+    src="vendor/cytoscape.min.js"
+    onerror="this.onerror=null;this.src='https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js';"
+  ></script>
+</head>
+<body>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+
+  <!-- Floating Glass Pill Navbar -->
+  <nav class="metro-nav" aria-label="Primary navigation">
+    <a href="#map" class="nav-brand">
+      <span class="nav-dot" aria-hidden="true"></span>
+      <b>Packet Metro</b>
+    </a>
+    <div class="nav-links">
+      <a href="#map">Map / Sandbox</a>
+      <a href="#race">Race</a>
+      <a href="#oop">Blueprint</a>
+      <a href="#journal">Journal</a>
+      <a href="#api">API</a>
+    </div>
+    <div class="nav-right">
+      <span id="conn-badge" class="health-pill warn" title="Live C++ backend health status">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="conn-text">Connecting...</span>
+      </span>
+      <button type="button" class="mag nav-cta" id="again">Replay demo</button>
+    </div>
+  </nav>
+
+  <!-- Hero + Enlarged Simulation Sandbox -->
+  <header class="hero" id="map">
+    <div class="blob" id="b1" style="width:520px;height:520px;background:#ffc9d2;left:-160px;top:-130px" aria-hidden="true"></div>
+    <div class="blob" id="b2" style="width:480px;height:480px;background:#bddcff;right:-140px;top:16%" aria-hidden="true"></div>
+    <div class="blob" id="b3" style="width:400px;height:400px;background:#c5f1d6;left:28%;bottom:-170px" aria-hidden="true"></div>
+
+    <div class="sandbox-shell">
+      <!-- Crisp Hero Header + Live Status Bar -->
+      <div class="hero-top">
+        <div class="hero-copy">
+          <h1 id="h1">Every packet finds its fastest line.</h1>
+          <p class="lead">
+            A spacious transit-map sandbox wired live to your C++17 Dijkstra &amp; Distance Vector engine. Drag stations, edit costs, cut tracks, inspect forwarding tables, and watch real packet trains traverse hop by hop.
+          </p>
+        </div>
+
+        <div class="hero-status-col">
+          <div class="status-metrics" aria-label="Live network and packet metrics">
+            <span class="metric-pill" title="Active / Total Routers">
+              Routers <strong id="stat-routers">0/0</strong>
+            </span>
+            <span class="metric-pill" title="Active / Total Links">
+              Links <strong id="stat-links">0/0</strong>
+            </span>
+            <span class="metric-pill" title="Packet transmission totals">
+              Packets
+              <strong>
+                <span id="stat-sent">0</span> sent &bull;
+                <span id="stat-delivered" class="txt-green">0</span> ok &bull;
+                <span id="stat-failed" class="txt-red">0</span> fail
+              </strong>
+            </span>
+          </div>
+
+          <div class="preset-bar" role="group" aria-label="Reset topology presets">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="preset-btn" id="btn-preset-sample7" data-preset="sample7">7-Router</button>
+            <button type="button" class="preset-btn" id="btn-preset-sample3" data-preset="sample3">3-Router</button>
+            <button type="button" class="preset-btn" id="btn-preset-empty" data-preset="empty">Empty</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Sandbox Control Strip -->
+      <div class="sandbox-action-bar" role="region" aria-label="Simulation quick controls">
+        <div class="action-group endpoints-group">
+          <label class="field-inline">
+            <span>From</span>
+            <select id="sandbox-source" class="select-pill sync-source" aria-label="Source router"></select>
+          </label>
+          <button type="button" class="icon-btn" id="btn-swap-endpoints" title="Swap Source and Destination" aria-label="Swap source and destination">&#8644;</button>
+          <label class="field-inline">
+            <span>To</span>
+            <select id="sandbox-target" class="select-pill sync-target" aria-label="Destination router"></select>
+          </label>
+        </div>
+
+        <div class="action-group algo-group">
+          <span class="seg" role="group" aria-label="Default routing algorithm">
+            <button type="button" id="a1" data-algo="dijkstra" aria-pressed="true">Dijkstra</button>
+            <button type="button" id="a2" data-algo="distance_vector" aria-pressed="false">Distance Vector</button>
+          </span>
+        </div>
+
+        <div class="action-group run-group">
+          <button type="button" class="btn-metro btn-ink" id="btn-find-route">Find Path</button>
+          <button type="button" class="btn-metro btn-green" id="btn-send-packet">Send Packet</button>
+          <button type="button" class="btn-metro btn-outline" id="btn-sandbox-compare">Compare</button>
+        </div>
+      </div>
+
+      <!-- Enlarged Central Topology Canvas + Dark HUD Dock -->
+      <div class="sandbox-workspace">
+        <!-- Central Topology Canvas Card -->
+        <div class="card sandbox-canvas-card" id="mc">
+          <div class="ctl canvas-toolbar">
+            <div class="toolbar-cluster">
+              <div class="tool-pills" role="group" aria-label="Graph layout">
+                <button type="button" class="tool-btn" id="btn-layout-preset" title="Use saved router (x, y) coordinates">Saved</button>
+                <button type="button" class="tool-btn" id="btn-layout-circle" title="Arrange stations in a circle">Circle</button>
+                <button type="button" class="tool-btn" id="btn-layout-cose" title="Force-directed automatic layout">Force (COSE)</button>
+              </div>
+              <div class="tool-pills" role="group" aria-label="Zoom and view controls">
+                <button type="button" class="tool-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+                <button type="button" class="tool-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">&minus;</button>
+                <button type="button" class="tool-btn" id="btn-graph-fit" title="Fit topology to view">Fit</button>
+                <button type="button" class="tool-btn" id="btn-clear-highlight" title="Clear active route and train badge">Clear</button>
+              </div>
+            </div>
+
+            <div class="toolbar-cluster">
+              <button
+                type="button"
+                class="mode-toggle"
+                id="btn-click-mode"
+                aria-pressed="false"
+                title="Toggle between Inspect/Edit mode and Click-to-Route mode"
+              >
+                Click Mode: <strong id="click-mode-label">Inspect</strong>
+              </button>
+            </div>
+          </div>
+
+          <div class="cy-wrapper">
+            <div id="cy" aria-label="Interactive transit-map network topology"></div>
+
+            <div id="graph-empty-state" class="cy-empty-state hidden">
+              <div class="cy-empty-box">
+                <h3>No Stations on the Map</h3>
+                <p>Add routers using the Topology Editor tab or load one of the built-in C++ sample topologies.</p>
+                <div class="empty-actions">
+                  <button type="button" class="btn-metro btn-ink" id="btn-empty-load-sample7">Load 7-Router Sample</button>
+                  <button type="button" class="btn-metro btn-outline" id="btn-empty-open-editor">Open Topology Editor</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="packet-anim-banner" class="cy-overlay-banner info hidden" role="status" aria-live="polite">
+              <span id="packet-anim-text"></span>
+              <button type="button" class="banner-close" id="btn-close-anim-banner">Dismiss</button>
+            </div>
+          </div>
+
+          <div class="canvas-footer">
+            <div class="legend-row" aria-label="Map legend">
+              <span class="legend-item"><span class="legend-swatch src"></span>FROM (Source)</span>
+              <span class="legend-item"><span class="legend-swatch dst"></span>TO (Dest)</span>
+              <span class="legend-item"><span class="legend-swatch route"></span>Active Route</span>
+              <span class="legend-item"><span class="legend-swatch pkt"></span>Packet Train</span>
+              <span class="legend-item"><span class="legend-swatch dir"></span>One-way (&rarr;)</span>
+              <span class="legend-item"><span class="legend-swatch cut"></span>Cut / Inactive</span>
+            </div>
+            <span class="tip">Drag stations to save (x, y) &bull; Click station or link to inspect &amp; edit</span>
+          </div>
+        </div>
+
+        <!-- Dark HUD + Tabbed Control Dock -->
+        <aside class="hud sandbox-hud" aria-label="Simulation HUD and Controls">
+          <div class="tabs" role="tablist" aria-label="Sandbox control tabs">
+            <button type="button" class="hud-tab-btn" role="tab" aria-selected="true" aria-pressed="true" data-tab="trace">Live Trace</button>
+            <button type="button" class="hud-tab-btn" role="tab" aria-selected="false" aria-pressed="false" data-tab="tables">Routing Table</button>
+            <button type="button" class="hud-tab-btn" role="tab" aria-selected="false" aria-pressed="false" data-tab="inspector">Inspector</button>
+            <button type="button" class="hud-tab-btn" role="tab" aria-selected="false" aria-pressed="false" data-tab="editor">Topology Editor</button>
+            <button type="button" class="hud-tab-btn" role="tab" aria-selected="false" aria-pressed="false" data-tab="files">Save &amp; Load</button>
+          </div>
+
+          <div class="hud-body">
+            <!-- TAB 1: Live Trace -->
+            <div class="hud-pane active" id="tab-trace" role="tabpanel">
+              <div id="trace-empty-hint" class="hud-empty">
+                <p>Select <b>From</b> and <b>To</b> stations above, then click <b>Find Path</b> or <b>Send Packet</b> — or switch <b>Click Mode</b> to <em>Route</em> and click two stations on the map.</p>
+              </div>
+
+              <div id="route-result-box" class="hidden">
+                <div class="hud-subcard">
+                  <div class="hud-subcard-head">
+                    <span>Computed Path</span>
+                    <span id="route-reachable-badge" class="hud-badge"></span>
+                  </div>
+                  <div id="route-path-chain" class="path-chain"></div>
+                  <div class="kpi-grid">
+                    <div class="kpi"><span class="kpi-label">Cost</span><span class="kpi-value" id="route-cost">-</span></div>
+                    <div class="kpi"><span class="kpi-label">Hops</span><span class="kpi-value" id="route-hops">-</span></div>
+                    <div class="kpi"><span class="kpi-label">Time</span><span class="kpi-value" id="route-time">-</span></div>
+                    <div class="kpi"><span class="kpi-label">Steps</span><span class="kpi-value" id="route-conv">-</span></div>
+                  </div>
+                </div>
+
+                <div class="hud-subcard">
+                  <div class="hud-subcard-head">
+                    <span>Algorithm Trace</span>
+                    <span id="route-step-count" class="hud-badge badge-slate">0 steps</span>
+                  </div>
+                  <ol id="route-trace-list" class="log-list"></ol>
+                </div>
+              </div>
+
+              <div id="pkt-live-box" class="hud-subcard hidden">
+                <div class="hud-subcard-head">
+                  <span id="pkt-live-title">Packet Transmission</span>
+                  <span id="pkt-live-status" class="hud-badge"></span>
+                </div>
+                <div id="pkt-live-failure" class="hud-note"></div>
+                <ol id="pkt-hop-log" class="log-list"></ol>
+              </div>
+            </div>
+
+            <!-- TAB 2: Routing Table -->
+            <div class="hud-pane" id="tab-tables" role="tabpanel">
+              <form id="form-tables" class="hud-subcard">
+                <div class="hud-form-row">
+                  <div class="hud-field">
+                    <label for="tables-router">Router Scope</label>
+                    <select id="tables-router" class="hud-input">
+                      <option value="">All Routers</option>
+                    </select>
+                  </div>
+                  <div class="hud-field">
+                    <label for="tables-algo">Algorithm</label>
+                    <select id="tables-algo" class="hud-input">
+                      <option value="">Use Active Default</option>
+                      <option value="dijkstra">Dijkstra</option>
+                      <option value="distance_vector">Distance Vector</option>
+                    </select>
+                  </div>
+                  <div class="hud-field hud-field-btn">
+                    <button type="submit" class="hud-btn hud-btn-yel" id="btn-load-tables">Load Tables</button>
+                  </div>
+                </div>
+              </form>
+              <div id="tables-container"></div>
+            </div>
+
+            <!-- TAB 3: Inspector -->
+            <div class="hud-pane" id="tab-inspector" role="tabpanel">
+              <div class="hud-subcard" id="inspector-panel">
+                <div class="hud-subcard-head">
+                  <span id="inspector-title">Selection Inspector</span>
+                  <span id="inspector-badge" class="hud-badge badge-slate">No Selection</span>
+                </div>
+                <div id="inspector-body">
+                  <p class="hud-note">
+                    Click any <strong>station (router)</strong> or <strong>track (link)</strong> on the map to rename, edit IP/cost, cut/restore, toggle directionality, set Source/Dest, or delete.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: Topology Editor -->
+            <div class="hud-pane" id="tab-editor" role="tabpanel">
+              <form id="form-add-router" class="hud-subcard">
+                <div class="hud-subcard-head"><span>Add Router / Station</span></div>
+                <div class="hud-form-row">
+                  <div class="hud-field">
+                    <label for="new-router-name">Name</label>
+                    <input id="new-router-name" class="hud-input" type="text" placeholder="e.g. Edge_North" required />
+                  </div>
+                  <div class="hud-field">
+                    <label for="new-router-ip">IP Address</label>
+                    <input id="new-router-ip" class="hud-input mono" type="text" placeholder="10.0.8.1" />
+                  </div>
+                </div>
+                <div class="hud-form-row">
+                  <div class="hud-field">
+                    <label for="new-router-x">X (optional)</label>
+                    <input id="new-router-x" class="hud-input mono" type="number" step="1" placeholder="Auto" />
+                  </div>
+                  <div class="hud-field">
+                    <label for="new-router-y">Y (optional)</label>
+                    <input id="new-router-y" class="hud-input mono" type="number" step="1" placeholder="Auto" />
+                  </div>
+                </div>
+                <div class="hud-form-foot">
+                  <label class="hud-check">
+                    <input id="new-router-active" type="checkbox" checked />
+                    <span>Active on creation</span>
+                  </label>
+                  <button type="submit" class="hud-btn hud-btn-yel">Add Router</button>
+                </div>
+              </form>
+
+              <form id="form-add-link" class="hud-subcard">
+                <div class="hud-subcard-head"><span>Add Weighted Link</span></div>
+                <div class="hud-form-row">
+                  <div class="hud-field">
+                    <label for="new-link-from">From</label>
+                    <select id="new-link-from" class="hud-input router-dropdown" required></select>
+                  </div>
+                  <div class="hud-field">
+                    <label for="new-link-to">To</label>
+                    <select id="new-link-to" class="hud-input router-dropdown" required></select>
+                  </div>
+                  <div class="hud-field">
+                    <label for="new-link-cost">Cost (&ge;1)</label>
+                    <input id="new-link-cost" class="hud-input mono" type="number" min="1" step="1" value="1" required />
+                  </div>
+                </div>
+                <div class="hud-form-foot">
+                  <div class="hud-check-group">
+                    <label class="hud-check">
+                      <input id="new-link-bidir" type="checkbox" checked />
+                      <span>Bidirectional</span>
+                    </label>
+                    <label class="hud-check">
+                      <input id="new-link-active" type="checkbox" checked />
+                      <span>Active</span>
+                    </label>
+                  </div>
+                  <button type="submit" class="hud-btn hud-btn-yel">Add Link</button>
+                </div>
+              </form>
+
+              <div class="hud-subcard">
+                <div class="hud-subcard-head">
+                  <span>Routers</span>
+                  <span id="inv-router-count" class="hud-badge badge-slate">0</span>
+                </div>
+                <div id="inv-routers-list" class="inventory-list"></div>
+              </div>
+
+              <div class="hud-subcard">
+                <div class="hud-subcard-head">
+                  <span>Links</span>
+                  <span id="inv-link-count" class="hud-badge badge-slate">0</span>
+                </div>
+                <div id="inv-links-list" class="inventory-list"></div>
+              </div>
+            </div>
+
+            <!-- TAB 5: Save & Load -->
+            <div class="hud-pane" id="tab-files" role="tabpanel">
+              <div class="hud-subcard">
+                <div class="hud-subcard-head">
+                  <span>Server Saved Files</span>
+                  <button type="button" class="hud-btn hud-btn-sm" id="btn-refresh-files">Refresh</button>
+                </div>
+                <form id="form-save-server" class="hud-form-row">
+                  <div class="hud-field">
+                    <label for="save-filename">Filename (.net)</label>
+                    <input id="save-filename" class="hud-input mono" type="text" placeholder="my_metro.net" required />
+                  </div>
+                  <div class="hud-field hud-field-btn">
+                    <button type="submit" class="hud-btn hud-btn-yel">Save to Server</button>
+                  </div>
+                </form>
+                <div id="server-files-list" class="inventory-list"></div>
+              </div>
+
+              <div class="hud-subcard">
+                <div class="hud-subcard-head"><span>Export .net Config</span></div>
+                <div class="hud-btn-row">
+                  <button type="button" class="hud-btn hud-btn-yel" id="btn-export-download">Download .net</button>
+                  <button type="button" class="hud-btn" id="btn-export-preview">Preview Config</button>
+                </div>
+                <textarea id="export-preview-text" class="hud-textarea hidden" readonly></textarea>
+              </div>
+
+              <form id="form-import-config" class="hud-subcard">
+                <div class="hud-subcard-head"><span>Import .net Config</span></div>
+                <div class="hud-field">
+                  <label for="import-file-input">Upload .net / .txt File</label>
+                  <input id="import-file-input" class="hud-input" type="file" accept=".net,.txt,.conf" />
+                </div>
+                <div class="hud-field" style="margin-top:8px;">
+                  <label for="import-content">Or Paste Configuration</label>
+                  <textarea id="import-content" class="hud-textarea" placeholder="Paste exported packet-sim-v1 config here..."></textarea>
+                </div>
+                <div style="margin-top:8px;">
+                  <button type="submit" class="hud-btn hud-btn-yel">Import Topology</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tilted Yellow Marquee -->
+  <div class="mq" aria-hidden="true">
+    <div id="mq"></div>
+  </div>
+
+  <!-- Algorithm Race Section (#race) -->
+  <section class="sec" id="race">
+    <div class="race-header-row">
+      <div>
+        <h2>Two algorithms, one network.</h2>
+        <p class="sub">
+          Same live C++ topology, same source &amp; destination, same costs. Dijkstra extracts one router at a time from a min-heap; Distance Vector exchanges vectors with neighbours until convergence.
+        </p>
+      </div>
+      <div class="race-pair-pill" id="race-pair-pill">Active pair: &mdash;</div>
+    </div>
+
+    <div class="lanes">
+      <div class="lane" style="--c:var(--red)">
+        <h3>Dijkstra</h3>
+        <span class="chip">Link-State</span>
+        <span class="chip">O((V + E) log V)</span>
+        <div class="trk"><i id="p1"></i></div>
+        <div class="big" id="n1">0</div>
+        <p id="d1">steps / priority-queue extractions</p>
+        <div class="lane-stats">
+          <span>Cost: <strong id="race-dij-cost">&ndash;</strong></span>
+          <span>Hops: <strong id="race-dij-hops">&ndash;</strong></span>
+          <span>Time: <strong id="race-dij-time">&ndash;</strong></span>
+        </div>
+        <div class="lane-route" id="race-dij-route">Run race to inspect Dijkstra path</div>
+      </div>
+
+      <div class="lane" style="--c:var(--blue)">
+        <h3>Distance Vector</h3>
+        <span class="chip">Bellman-Ford</span>
+        <span class="chip">O(V &middot; E)</span>
+        <div class="trk"><i id="p2"></i></div>
+        <div class="big" id="n2">0</div>
+        <p id="d2">convergence rounds of neighbour exchange</p>
+        <div class="lane-stats">
+          <span>Cost: <strong id="race-dv-cost">&ndash;</strong></span>
+          <span>Hops: <strong id="race-dv-hops">&ndash;</strong></span>
+          <span>Time: <strong id="race-dv-time">&ndash;</strong></span>
+        </div>
+        <div class="lane-route" id="race-dv-route">Run race to inspect Distance Vector path</div>
+      </div>
+    </div>
+
+    <div class="race-foot">
+      <div class="verdict" id="vd" aria-live="polite">Click "Start the race" to run POST /api/compare on the live topology.</div>
+      <button type="button" class="mag" id="rb">Start the race</button>
+    </div>
+  </section>
+
+  <!-- Dark Wave Separator + OOP Blueprint & Reference (#oop) -->
+  <svg class="wave" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#0b1320" d="M0 50C200 100 420 0 700 45S1100 95 1440 30V100H0Z" />
+  </svg>
+
+  <section class="dark" id="oop">
+    <div class="sec">
+      <h2>The OOP blueprint, alive.</h2>
+      <p class="sub">
+        Pick a pillar or click a class node. The 8-class diagram lights up where your C++17 codebase implements it, alongside live OOP architecture cards from <code>GET /api/oop-reference</code>.
+      </p>
+
+      <div class="chips" role="group" aria-label="OOP pillars" id="ch"></div>
+
+      <div class="oop">
+        <svg id="bp" viewBox="0 0 800 420" role="img" aria-label="Interactive 8-class OOP UML diagram"></svg>
+        <div class="why" id="why">
+          <b>All five pillars</b>
+          <p>Choose a pillar chip or click any class box to highlight the C++17 classes and UML relationships that demonstrate it.</p>
+        </div>
+      </div>
+
+      <!-- Live OOP Architecture Cards from GET /api/oop-reference -->
+      <div id="oop-reference-container" class="oop-ref-wrap">
+        <p class="oop-loading">Loading live OOP reference from C++ backend...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Packet Journal Section (#journal) -->
+  <section class="sec" id="journal">
+    <div class="journal-top">
+      <div>
+        <h2>Packet journal.</h2>
+        <p class="sub">
+          Every train dispatched on the map is recorded in the C++ simulator’s transfer history via <code>GET /api/packets</code>. Failed packets show diagnostics and can be retried once the network heals.
+        </p>
+      </div>
+      <button type="button" class="btn-metro btn-outline" id="btn-refresh-packets">Refresh Journal</button>
+    </div>
+
+    <div class="jh">
+      <div><b id="js">0</b>sent</div>
+      <div><b id="jd" style="color:var(--green)">0</b>delivered</div>
+      <div><b id="jf" style="color:var(--red)">0</b>failed</div>
+    </div>
+
+    <div class="journal-table-wrap">
+      <table class="jt">
+        <thead>
+          <tr>
+            <th>Packet</th>
+            <th>Route &amp; Algo</th>
+            <th>Cost</th>
+            <th>Hops</th>
+            <th>Status &amp; Actions</th>
+          </tr>
+        </thead>
+        <tbody id="jb">
+          <tr><td colspan="5" class="jt-empty">Loading packet transfer history...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Live API Strip (#api) -->
+  <section class="api-section" id="api">
+    <div class="api-inner">
+      <div class="api-head">
+        <h2>Wired to your real C++ API.</h2>
+        <span class="api-adapter-pill">Live HTTP/JSON &bull; cpp-httplib</span>
+      </div>
+      <div class="api" id="api-strip">
+        <div class="api-card" data-api-ep="route">
+          <div class="api-card-top"><b>Path &amp; Trace</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>POST /api/route</code>
+        </div>
+        <div class="api-card" data-api-ep="compare">
+          <div class="api-card-top"><b>Algorithm Race</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>POST /api/compare</code>
+        </div>
+        <div class="api-card" data-api-ep="tables">
+          <div class="api-card-top"><b>Forwarding Tables</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>GET /api/tables</code>
+        </div>
+        <div class="api-card" data-api-ep="send">
+          <div class="api-card-top"><b>Send Packet Train</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>POST /api/packets/send</code>
+        </div>
+        <div class="api-card" data-api-ep="retry">
+          <div class="api-card-top"><b>Retry Packet</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>POST /api/packets/:id/retry</code>
+        </div>
+        <div class="api-card" data-api-ep="link">
+          <div class="api-card-top"><b>Edit / Cut Link</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>PATCH /api/network/links/:id</code>
+        </div>
+        <div class="api-card" data-api-ep="router">
+          <div class="api-card-top"><b>Edit / Drag Router</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>PATCH /api/network/routers/:id</code>
+        </div>
+        <div class="api-card" data-api-ep="editor">
+          <div class="api-card-top"><b>Topology &amp; Config</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>POST /api/network/routers</code>
+        </div>
+        <div class="api-card" data-api-ep="reset">
+          <div class="api-card-top"><b>Switch Algo / Preset</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>PUT /api/algorithm</code>
+        </div>
+        <div class="api-card" data-api-ep="oop">
+          <div class="api-card-top"><b>OOP Reference</b><span class="api-live-tag"><i></i>live</span></div>
+          <code>GET /api/oop-reference</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Packet Metro &middot; C++17 Packet Routing Simulator &middot; Dijkstra &amp; Distance Vector &middot; Live HTTP/JSON Engine</footer>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+  <!-- Optional animation libs (guarded cleanly in JS so offline works 100%) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+
+  <script defer src="js/api.js"></script>
+  <script defer src="js/graph.js"></script>
+  <script defer src="js/panels.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
