@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Packet Metro – a transit-map view of the routing simulator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800;900&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--paper:#f3f5f7;--ink:#0b1320;--red:#e4002b;--blue:#0065bd;--green:#00a651;--yel:#ffd100;--grey:#c9cfd6;
+--d:'Archivo',system-ui,sans-serif;--m:'DM Sans',system-ui,sans-serif;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 var(--m);overflow-x:hidden}
+.bar{position:fixed;top:0;left:0;height:4px;background:var(--red);width:0;z-index:99}
+nav{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:22px;padding:9px 10px 9px 20px;border-radius:99px;background:rgba(255,255,255,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(11,19,32,.12);font:600 15px var(--m);white-space:nowrap}
+nav b{font:900 16px var(--d);letter-spacing:-.02em}nav a{color:var(--ink);text-decoration:none}
+.mag{display:inline-block;font:800 15px var(--m);border:0;border-radius:99px;padding:12px 22px;background:var(--ink);color:#fff;cursor:pointer;transition:transform .2s ease-out}
+.mag.o{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+button:focus-visible,.st:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.hero{position:relative;padding:118px 22px 80px;overflow:hidden}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.7;z-index:0}
+.hw{position:relative;z-index:2;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:start}
+h1{font:900 clamp(42px,6.6vw,92px)/.94 var(--d);letter-spacing:-.045em;margin:0 0 20px;perspective:600px}
+h1 .w{display:inline-block;white-space:nowrap}h1 .l{display:inline-block;transform-origin:50% 100%}
+.lead{max-width:44ch;color:#47536a;margin:0 0 26px}
+.hud{background:var(--ink);color:#fff;border-radius:22px;padding:16px 18px;margin-top:26px;min-height:250px}
+.hud .tabs{display:flex;gap:6px;margin-bottom:10px}.hud .tabs button{font:700 13px var(--m);border:1px solid rgba(255,255,255,.35);background:none;color:#fff;border-radius:99px;padding:5px 13px;cursor:pointer}
+.hud .tabs button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#tr div,.hud p{font:500 14px/1.5 var(--m);margin:0 0 6px;color:#d6dcea}#tr b{color:#fff}.ok{color:#5af0b0!important}.bad{color:#ff7a8d!important}
+.hud table{width:100%;border-collapse:collapse;font:500 14px var(--m)}.hud td,.hud th{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.15);text-align:left}
+.card{background:#fff;border-radius:28px;padding:16px;box-shadow:0 30px 70px rgba(11,19,32,.14);position:relative;transition:transform .2s ease-out}
+.ctl{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:99px;padding:3px}
+.seg button{font:700 14px var(--m);border:0;border-radius:99px;padding:8px 15px;background:none;color:var(--ink);cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tip{font:500 14px var(--m);color:#5b667c}
+svg.map{width:100%;display:block}
+.eg .c{stroke:#fff;stroke-width:16;stroke-linecap:round}.eg .l{stroke:var(--grey);stroke-width:9;stroke-linecap:round}.eg.off .l{stroke:#e5e8ec;stroke-dasharray:3 14}
+.pill{cursor:pointer}.pill rect{fill:#fff;stroke:var(--ink);stroke-width:2.5}.pill text{font:800 13px var(--d);text-anchor:middle;fill:var(--ink)}.pill.off rect{stroke:#aab2bf;stroke-dasharray:3 3}.pill.off text{fill:#aab2bf}
+.st{cursor:pointer}.st circle.s{fill:#fff;stroke:var(--ink);stroke-width:6;transition:r .2s}.st:hover circle.s{r:19}
+.st text{font:800 13px var(--d);text-anchor:middle;fill:var(--ink)}.st text.t{font:900 11px var(--d);fill:#fff}
+.rc{fill:none;stroke:#fff;stroke-width:20;stroke-linecap:round;stroke-linejoin:round}.rl{fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.mq{background:var(--yel);color:var(--ink);overflow:hidden;white-space:nowrap;padding:16px 0;font:900 clamp(20px,3vw,30px) var(--d);letter-spacing:-.03em;transform:rotate(-1.2deg);margin:0 -10px;position:relative;z-index:5}
+.mq div{display:inline-block;animation:mq 30s linear infinite}.mq span{margin:0 24px}@keyframes mq{to{transform:translateX(-50%)}}
+.sec{max-width:1240px;margin:0 auto;padding:100px 22px 20px}
+h2{font:900 clamp(30px,5vw,64px)/1 var(--d);letter-spacing:-.04em;margin:0 0 12px}.sub{color:#47536a;max-width:56ch;margin:0 0 34px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.lane{background:#fff;border-radius:26px;padding:24px;border-top:10px solid var(--c);position:relative;overflow:hidden}
+.lane::before{content:"";position:absolute;inset:0;background:radial-gradient(380px circle at var(--mx,50%) var(--my,-50%),rgba(0,0,0,.06),transparent 60%);pointer-events:none}
+.lane h3{font:900 28px var(--d);letter-spacing:-.03em;margin:0}.chip{display:inline-block;font:700 13px var(--m);padding:4px 12px;border-radius:99px;background:var(--paper);margin:8px 6px 14px 0}
+.trk{height:16px;background:var(--paper);border-radius:9px;overflow:hidden;margin:6px 0 14px}.trk i{display:block;height:100%;width:0;background:var(--c);border-radius:9px}
+.big{font:900 54px/1 var(--d);letter-spacing:-.04em;color:var(--c)}.lane p{margin:6px 0 0;color:#47536a;font-size:15px}
+.verdict{margin-top:18px;font:800 18px var(--d)}
+.dark{background:var(--ink);color:#fff;margin-top:90px;padding-bottom:90px;position:relative}
+.dark .sec{padding-top:40px}.dark .sub{color:#aeb8cc}
+.wave{display:block;width:100%;height:100px;margin-top:-1px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.chips button{font:700 14px var(--m);border:1.5px solid #fff;background:none;color:#fff;border-radius:99px;padding:9px 18px;cursor:pointer}.chips button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:var(--ink)}
+.oop{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:26px;align-items:start}
+#bp{width:100%;background:rgba(255,255,255,.05);border-radius:22px;border:1px solid rgba(255,255,255,.18)}
+#bp .b rect{fill:#16233a;stroke:#6f7d99;stroke-width:2;transition:all .25s}#bp .b text{fill:#fff;font:800 14px var(--d);text-anchor:middle}#bp .b .s{font:500 11px var(--m);fill:#aeb8cc}
+#bp .k{stroke:#8d9ab3;stroke-width:2.5;fill:none;transition:all .25s}
+#bp .dim{opacity:.18}#bp .hit rect,#bp .hit.k{stroke:var(--yel);stroke-width:4}#bp .hit.k{stroke-width:4.5}
+.why{background:rgba(255,255,255,.08);border-radius:20px;padding:20px;font-size:16px;min-height:200px;color:#dfe5f2}.why b{color:var(--yel);font:800 18px var(--d);display:block;margin-bottom:8px}
+.jt{width:100%;border-collapse:collapse;background:#fff;border-radius:22px;overflow:hidden;font:500 15px var(--m)}
+.jt th{background:var(--ink);color:#fff;text-align:left;padding:14px 16px;font:700 13px var(--m)}.jt td{padding:13px 16px;border-bottom:1px solid #e8ebef}
+.cp{font:800 12px var(--m);padding:4px 11px;border-radius:99px;color:#fff}.cp.ok{background:var(--green)}.cp.bad{background:var(--red)}
+.jt button{font:700 13px var(--m);border:1.5px solid var(--ink);background:none;border-radius:99px;padding:5px 13px;cursor:pointer}
+.jh{display:flex;gap:34px;flex-wrap:wrap;margin-bottom:22px}.jh div{font:600 14px var(--m);color:#47536a}.jh b{display:block;font:900 44px/1 var(--d);color:var(--ink);letter-spacing:-.03em}
+.api{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:6px}
+.api div{border:1.5px solid rgba(255,255,255,.3);border-radius:16px;padding:16px;font:500 14px var(--m);color:#c6cee0}.api b{display:block;color:#fff;font:800 15px var(--d);margin-bottom:6px}.api code{color:var(--yel);font:700 13px var(--m)}
+footer{padding:30px 22px 44px;text-align:center;color:#8d98ad;font:500 14px var(--m);background:var(--ink)}
+@media(max-width:940px){.hw,.lanes,.oop{grid-template-columns:1fr}nav a{display:none}}
+@media(prefers-reduced-motion:reduce){.mq div{animation:none}}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<nav><b>Packet Metro</b><a href="#map">Map</a><a href="#race">Race</a><a href="#oop">Blueprint</a><a href="#journal">Journal</a><button class="mag" id="again">Replay demo</button></nav>
+
+<header class="hero" id="map">
+<div class="blob" id="b1" style="width:480px;height:480px;background:#ffc9d2;left:-140px;top:-120px"></div>
+<div class="blob" id="b2" style="width:460px;height:460px;background:#bddcff;right:-120px;top:20%"></div>
+<div class="blob" id="b3" style="width:380px;height:380px;background:#c5f1d6;left:30%;bottom:-180px"></div>
+<div class="hw">
+<div>
+<h1 id="h1">Every packet finds its fastest line.</h1>
+<p class="lead">A transit-map view of your C++ routing engine. Click two stations and watch Dijkstra or Distance Vector pick the route, hop by hop, with a train for every packet.</p>
+<div class="hud" aria-live="polite"><div class="tabs"><button id="tt" aria-pressed="true">Live trace</button><button id="tb" aria-pressed="false">Routing table</button></div><div id="tr"><div>Pick a source station on the map.</div></div><div id="tbl" hidden></div></div>
+</div>
+<div class="card" id="mc">
+<div class="ctl"><span class="seg" role="group" aria-label="Routing algorithm"><button id="a1" aria-pressed="true">Dijkstra</button><button id="a2" aria-pressed="false">Distance Vector</button></span><span class="tip">Click two stations. Click a weight to cut a link.</span></div>
+<svg class="map" id="svg" viewBox="0 0 640 410" role="img" aria-label="Mesh network drawn as a transit map"><g id="ge"></g><g id="ov"></g><g id="gp"></g><g id="gs"></g><g id="gt"></g></svg>
+</div>
+</div>
+</header>
+
+<div class="mq" aria-hidden="true"><div id="mq"></div></div>
+
+<section class="sec" id="race"><h2>Two algorithms, one network.</h2><p class="sub">Same source, same destination, same costs. The difference is how each engine gets there: Dijkstra extracts one router at a time, Distance Vector trades vectors with its neighbours until everything settles.</p>
+<div class="lanes">
+<div class="lane" style="--c:var(--red)"><h3>Dijkstra</h3><span class="chip">Link-State</span><span class="chip">O((V + E) log V)</span><div class="trk"><i id="p1"></i></div><div class="big" id="n1">0</div><p id="d1">router extractions from the priority queue</p></div>
+<div class="lane" style="--c:var(--blue)"><h3>Distance Vector</h3><span class="chip">Bellman-Ford</span><span class="chip">O(V · E)</span><div class="trk"><i id="p2"></i></div><div class="big" id="n2">0</div><p id="d2">rounds of neighbour exchange until convergence</p></div>
+</div>
+<div class="verdict" id="vd">Gateway → Endpoint_B</div><button class="mag" id="rb" style="margin-top:14px">Start the race</button></section>
+
+<svg class="wave" viewBox="0 0 1440 100" preserveAspectRatio="none" style="margin-top:70px"><path fill="#0b1320" d="M0 50C200 100 420 0 700 45S1100 95 1440 30V100H0Z"/></svg>
+<section class="dark" id="oop" style="margin-top:0"><div class="sec"><h2>The OOP blueprint, alive.</h2><p class="sub">Pick a pillar. The class diagram lights up exactly where your code uses it, which is the viva answer in one picture.</p>
+<div class="chips" role="group" aria-label="OOP pillars" id="ch"></div>
+<div class="oop"><svg id="bp" viewBox="0 0 800 420" role="img" aria-label="Class diagram"></svg><div class="why" id="why"><b>All five pillars</b>Choose a pillar to highlight the classes and relationships that demonstrate it.</div></div></div></section>
+
+<section class="sec" id="journal" style="padding-bottom:110px"><h2>Packet journal.</h2><p class="sub">Every train you send on the map lands here as a packet record, just like your simulator’s transfer history. Failed packets can be retried once the network is healed.</p>
+<div class="jh"><div><b id="js">0</b>sent</div><div><b id="jd" style="color:var(--green)">0</b>delivered</div><div><b id="jf" style="color:var(--red)">0</b>failed</div></div>
+<div style="overflow-x:auto"><table class="jt"><thead><tr><th>Packet</th><th>Route</th><th>Cost</th><th>Hops</th><th>Status</th></tr></thead><tbody id="jb"></tbody></table></div></section>
+
+<div style="background:var(--ink);color:#fff;padding:0 22px 70px"><div style="max-width:1240px;margin:0 auto"><h2 style="font-size:clamp(26px,3.6vw,44px)">Wired to your real API.</h2><div class="api">
+<div><b>Station clicks</b><code>POST /api/route</code></div><div><b>Algorithm race</b><code>POST /api/compare</code></div><div><b>Routing table tab</b><code>GET /api/tables</code></div><div><b>Journal and retry</b><code>POST /api/packets/send</code></div><div><b>Cut or restore a link</b><code>PUT /api/network/edges</code></div></div></div></div>
+<footer>Packet Routing Simulator · C++17 · Dijkstra and Distance Vector · OOP course project</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),A=window.anime,still=matchMedia('(prefers-reduced-motion:reduce)').matches,NS='http://www.w3.org/2000/svg';
+if(window.Lenis&&!still){const l=new Lenis({lerp:.09});(function r(t){l.raf(t);requestAnimationFrame(r)})(0)}
+$('#h1').innerHTML=$('#h1').textContent.split(' ').map(w=>'<span class="w">'+[...w].map(c=>'<span class="l">'+c+'</span>').join('')+'</span>').join(' ');
+if(A&&!still){A({targets:'.l',rotateX:[-90,0],translateY:[40,0],opacity:[0,1],delay:A.stagger(32,{start:150}),duration:900,easing:'easeOutExpo'});
+[['#b1',90,60],['#b2',-80,70],['#b3',70,-70]].forEach(([s,x,y])=>A({targets:s,translateX:x,translateY:y,duration:6000,direction:'alternate',loop:true,easing:'easeInOutSine'}))}
+const th=['Encapsulation','Abstraction','Inheritance','Polymorphism','Composition','next hop','O((V + E) log V)','Bellman-Ford','link-state','PKT-001'];
+$('#mq').innerHTML=[...th,...th,...th].map(t=>'<span>'+t+' ●</span>').join('');
+addEventListener('scroll',()=>{$('#bar').style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+'%'},{passive:true});
+document.querySelectorAll('.mag').forEach(m=>{m.addEventListener('pointermove',e=>{const r=m.getBoundingClientRect();m.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.25}px,${(e.clientY-r.top-r.height/2)*.35}px)`});m.addEventListener('pointerleave',()=>m.style.transform='')});
+document.querySelectorAll('.lane').forEach(c=>c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')}));
+const mc=$('#mc');mc.addEventListener('pointermove',e=>{if(still)return;const r=mc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;mc.style.transform=`perspective(1100px) rotateY(${x*4}deg) rotateX(${-y*4}deg)`});mc.addEventListener('pointerleave',()=>mc.style.transform='');
+
+/* network: the mesh sample from your examples folder */
+const NN=['Gateway','Core_East','Core_West','Agg_North','Agg_South','Endpoint_A','Endpoint_B'],XY=[[60,205],[200,105],[200,305],[390,105],[390,305],[570,125],[570,285]];
+const EG=[[0,1,2],[0,2,3],[1,3,4],[1,4,1],[2,3,2],[2,4,6],[3,5,3],[4,6,2],[5,6,1]],off=new Set();
+const adj=()=>{const a=NN.map(()=>[]);EG.forEach(([u,v,w],i)=>{if(!off.has(i)){a[u].push([v,w]);a[v].push([u,w])}});return a};
+function dij(s,t){const a=adj(),d=NN.map(()=>1/0),p=NN.map(()=>-1),dn=new Set(),steps=[];d[s]=0;
+for(;;){let u=-1;d.forEach((x,i)=>{if(!dn.has(i)&&x<1/0&&(u<0||x<d[u]))u=i});if(u<0)break;dn.add(u);const rel=[];a[u].forEach(([v,w])=>{if(!dn.has(v)&&d[u]+w<d[v]){d[v]=d[u]+w;p[v]=u;rel.push(`${NN[v]}=${d[v]}`)}});
+steps.push({u,h:`Extract <b>${NN[u]}</b> (cost ${d[u]}) → ${rel.length?'relax '+rel.join(', '):'nothing to relax'}`});if(u==t)break}
+let path=[];if(t>=0&&d[t]<1/0)for(let x=t;x>=0;x=p[x])path.unshift(x);return{d,p,steps,path,cost:t>=0?d[t]:0}}
+function dv(s,t){const a=adj(),n=NN.length;let D=NN.map((_,i)=>NN.map((_,j)=>i==j?0:1/0));const nh=NN.map(()=>NN.map(()=>-1)),steps=[];
+for(let r=1;r<9;r++){const N=D.map(x=>[...x]);let ch=0;for(let u=0;u<n;u++)a[u].forEach(([v,w])=>{for(let j=0;j<n;j++)if(D[v][j]+w<N[u][j]){N[u][j]=D[v][j]+w;nh[u][j]=v;ch++}});D=N;if(!ch)break;steps.push({all:1,h:`Round ${r}: every router sends its vector to its neighbours, <b>${ch}</b> routes improved`})}
+const path=[s];let x=s;if(D[s][t]<1/0)while(x!=t&&path.length<9){x=nh[x][t];path.push(x)}else path.length=0;return{steps,path,cost:D[s][t]}}
+
+/* state and drawing */
+let S=null,T=null,algo='dij',busy=0,tm=[],pk=0,J=[];
+const E=(n,at,h)=>{const e=document.createElementNS(NS,n);for(const k in at)e.setAttribute(k,at[k]);if(h)e.innerHTML=h;return e};
+function base(){const mid=i=>[(XY[EG[i][0]][0]+XY[EG[i][1]][0])/2,(XY[EG[i][0]][1]+XY[EG[i][1]][1])/2];
+$('#ge').innerHTML=EG.map(([u,v],i)=>`<g class="eg${off.has(i)?' off':''}"><line class="c" x1="${XY[u][0]}" y1="${XY[u][1]}" x2="${XY[v][0]}" y2="${XY[v][1]}"/><line class="l" x1="${XY[u][0]}" y1="${XY[u][1]}" x2="${XY[v][0]}" y2="${XY[v][1]}"/></g>`).join('');
+$('#gp').innerHTML=EG.map(([u,v,w],i)=>`<g class="pill${off.has(i)?' off':''}" data-e="${i}" role="button" tabindex="0" aria-label="Link ${NN[u]} to ${NN[v]}, cost ${w}, click to ${off.has(i)?'restore':'cut'}"><rect x="${mid(i)[0]-17}" y="${mid(i)[1]-12}" width="34" height="24" rx="12"/><text x="${mid(i)[0]}" y="${mid(i)[1]+5}">${w}</text></g>`).join('');
+$('#gs').innerHTML=NN.map((n,i)=>`<g class="st" data-i="${i}" role="button" tabindex="0" aria-label="${n}${i==S?', source':i==T?', destination':''}"><circle class="s" cx="${XY[i][0]}" cy="${XY[i][1]}" r="16" style="${i==S?'stroke:#00a651':i==T?'stroke:#e4002b':''}"/>${i==S||i==T?`<circle cx="${XY[i][0]}" cy="${XY[i][1]}" r="7" fill="${i==S?'#00a651':'#e4002b'}"/>`:''}<text x="${XY[i][0]}" y="${XY[i][1]+(XY[i][1]>200?38:-26)}">${n}</text>${i==S||i==T?`<text class="t" x="${XY[i][0]}" y="${XY[i][1]+(XY[i][1]>200?52:-40)}" style="fill:${i==S?'#00a651':'#e4002b'}">${i==S?'FROM':'TO'}</text>`:''}</g>`).join('')}
+const line=(h,c)=>{const d=document.createElement('div');d.innerHTML=h;if(c)d.className=c;$('#tr').appendChild(d);if(A&&!still)A({targets:d,opacity:[0,1],translateX:[-12,0],duration:380,easing:'easeOutQuad'})};
+const clr=()=>{tm.forEach(clearTimeout);tm=[];$('#ov').innerHTML='';$('#gt').innerHTML='';$('#tr').innerHTML='';$('#tbl').innerHTML=''};
+function pulse(i,col){const c=E('circle',{cx:XY[i][0],cy:XY[i][1],r:16,fill:'none',stroke:col,'stroke-width':5});$('#ov').appendChild(c);if(A)A({targets:c,r:[16,40],opacity:[1,0],duration:900,easing:'easeOutExpo',complete:()=>c.remove()});}
+function pick(i){if(busy)return;if(S===null||T!==null){S=i;T=null;clr();line('Source: <b>'+NN[i]+'</b>. Now pick a destination.');base();return}if(i==S)return;T=i;base();run()}
+function run(){busy=1;clr();const r=algo=='dij'?dij(S,T):dv(S,T),col=algo=='dij'?'#e4002b':'#0065bd',gap=still?0:520;
+line(`<b>${algo=='dij'?'Dijkstra':'Distance Vector'}</b>: ${NN[S]} → ${NN[T]}`);
+r.steps.forEach((s,k)=>tm.push(setTimeout(()=>{line(s.h);if(s.u!=null)pulse(s.u,col);if(s.all&&A)A({targets:'.eg .l',opacity:[.3,1],duration:520,easing:'easeInOutQuad'})},(k+1)*gap)));
+tm.push(setTimeout(()=>finish(r,col),(r.steps.length+1)*gap+150))}
+function finish(r,col){const id='PKT-'+String(++pk).padStart(3,'0');
+if(!r.path.length){line('No route: <b>'+NN[T]+'</b> is unreachable. The packet is dropped.','bad');addJ({id,s:S,t:T,st:'bad'});busy=0;return}
+const pts=r.path.map(i=>XY[i].join(',')).join(' ');$('#ov').innerHTML=`<polyline class="rc" points="${pts}"/><polyline class="rl" id="rt" points="${pts}" stroke="${col}"/>`;
+const rt=$('#rt'),L=rt.getTotalLength();rt.style.strokeDasharray=L;rt.style.strokeDashoffset=L;
+const tr=E('g',{},'<circle r="15" fill="#ffd100" stroke="#0b1320" stroke-width="5"/><path d="M-6 -3h12v7h-12zM-6 -3l6 4.5l6 -4.5" fill="none" stroke="#0b1320" stroke-width="2"/>');$('#gt').appendChild(tr);
+const done=()=>{line(`Delivered <b>${id}</b>: cost <b>${r.cost}</b>, ${r.path.length-1} hops via ${r.path.map(i=>NN[i]).join(' → ')}`,'ok');addJ({id,s:S,t:T,st:'ok',path:r.path,cost:r.cost});table();busy=0};
+const o={t:0},mv=()=>{const p=rt.getPointAtLength(o.t*L);tr.setAttribute('transform',`translate(${p.x},${p.y})`)};mv();
+if(A&&!still){A({targets:rt,strokeDashoffset:[L,0],duration:900,easing:'easeInOutQuad'});A({targets:o,t:1,duration:1500,delay:300,easing:'easeInOutCubic',update:mv,complete:done})}else{rt.style.strokeDashoffset=0;o.t=1;mv();done()}}
+function table(){const r=dij(S,-1),hop=j=>{let x=j;while(r.p[x]!=S&&r.p[x]>=0)x=r.p[x];return x};
+$('#tbl').innerHTML=`<table><tr><th>To</th><th>Cost</th><th>Next hop</th></tr>${NN.map((n,j)=>j==S?'':`<tr><td>${n}</td><td>${r.d[j]<1/0?r.d[j]:'∞'}</td><td>${r.d[j]<1/0?NN[hop(j)]:'unreachable'}</td></tr>`).join('')}</table>`}
+document.querySelector('#svg').addEventListener('click',e=>{const s=e.target.closest('.st'),p=e.target.closest('.pill');if(s)pick(+s.dataset.i);else if(p&&!busy){const i=+p.dataset.e;off.has(i)?off.delete(i):off.add(i);base();if(S!==null&&T!==null)run()}});
+document.querySelector('#svg').addEventListener('keydown',e=>{if(e.key!='Enter')return;const s=e.target.closest('.st'),p=e.target.closest('.pill');if(s)pick(+s.dataset.i);else if(p)p.dispatchEvent(new MouseEvent('click',{bubbles:true}))});
+const setA=a=>{algo=a;$('#a1').setAttribute('aria-pressed',a=='dij');$('#a2').setAttribute('aria-pressed',a=='dv');if(S!==null&&T!==null&&!busy)run()};$('#a1').onclick=()=>setA('dij');$('#a2').onclick=()=>setA('dv');
+const tab=t=>{$('#tr').hidden=t;$('#tbl').hidden=!t;$('#tt').setAttribute('aria-pressed',!t);$('#tb').setAttribute('aria-pressed',t)};$('#tt').onclick=()=>tab(false);$('#tb').onclick=()=>{tab(true);if(S===null||T===null)$('#tbl').innerHTML='<p>Run a route first to see the forwarding table of the source router.</p>'};
+const demo=()=>{if(busy)return;off.clear();S=0;T=null;clr();base();setTimeout(()=>{T=6;base();run()},700)};$('#again').onclick=()=>{setA('dij');tab(false);demo()};
+/* journal */
+function addJ(p){J.push(p);renderJ(1)}
+function renderJ(anim){const ok=J.filter(x=>x.st=='ok').length;$('#js').textContent=J.length;$('#jd').textContent=ok;$('#jf').textContent=J.length-ok;
+$('#jb').innerHTML=J.map((x,i)=>`<tr><td><b>${x.id}</b></td><td>${x.path?x.path.map(i=>NN[i]).join(' → '):NN[x.s]+' → '+NN[x.t]}</td><td>${x.cost??'–'}</td><td>${x.path?x.path.length-1:'–'}</td><td>${x.st=='ok'?'<span class="cp ok">Delivered</span>':`<span class="cp bad">Dropped</span> <button data-r="${i}">Retry</button>`}</td></tr>`).join('');
+if(anim&&A&&!still)A({targets:'#jb tr:last-child',opacity:[0,1],translateY:[14,0],duration:500,easing:'easeOutQuad'})}
+$('#jb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=J[+b.dataset.r],r=dij(x.s,x.t);x.st='ok';x.path=r.path;x.cost=r.cost;renderJ()};
+[[0,6],[0,5],[2,6]].forEach(([s,t],i)=>{const r=dij(s,t);J.push({id:'PKT-'+String(++pk).padStart(3,'0'),s,t,st:'ok',path:r.path,cost:r.cost})});J.push({id:'PKT-'+String(++pk).padStart(3,'0'),s:2,t:5,st:'bad'});renderJ();
+/* race */
+$('#rb').onclick=()=>{const a=dij(0,6),b=dv(0,6),mx=Math.max(a.steps.length,b.steps.length);
+const go=(n,p,v,max)=>{const o={v:0};if(A&&!still)A({targets:o,v,round:1,duration:1400,easing:'easeOutExpo',update:()=>{$(n).textContent=o.v;$(p).style.width=o.v/max*100+'%'}});else{$(n).textContent=v;$(p).style.width=v/max*100+'%'}};
+$('#vd').textContent='';go('#n1','#p1',a.steps.length,mx);go('#n2','#p2',b.steps.length,mx);
+setTimeout(()=>{$('#vd').innerHTML=`Same answer from both engines: cost <span style="color:var(--green)">${a.cost}</span> via ${a.path.map(i=>NN[i]).join(' → ')}. ${a.cost==b.cost?'Optimality verified ✓':'Mismatch!'}`},still?0:1500)};
+/* OOP blueprint */
+const P={enc:['Encapsulation','Node, Edge, Network, Packet and PacketSimulator keep their members private and expose validated getters and setters.'],abs:['Abstraction','RoutingAlgorithm is an abstract class. Callers see findShortestPath() and buildAllRoutingTables(), and nothing about heaps or distance vectors.'],inh:['Inheritance','DijkstraRouter and DistanceVectorRouter publicly inherit from RoutingAlgorithm and share its interface.'],pol:['Runtime polymorphism','PacketSimulator holds a RoutingAlgorithm reference. The virtual call picks Dijkstra or Distance Vector at runtime: flip the toggle on the map to see one call site run two strategies.'],com:['Composition','Network is built from Node and Edge objects, and PacketSimulator aggregates Packet objects. The parts live and die with the whole.']};
+const BX=[['RoutingAlgorithm',400,45,210,'abstract · pure virtual','abs inh pol'],['DijkstraRouter',190,150,170,'priority_queue','inh pol'],['DistanceVectorRouter',610,150,190,'Bellman-Ford rounds','inh pol'],['PacketSimulator',400,150,170,'uses RoutingAlgorithm&','pol enc com'],['Network',200,290,150,'adjacency list','enc com'],['Packet',600,290,130,'PKT-001 …','enc com'],['Node',110,385,110,'router','enc com'],['Edge',290,385,110,'link + cost','enc com']];
+const LK=[[1,0,'tri','inh'],[2,0,'tri','inh'],[3,0,'ar','pol'],[4,6,'dia','com'],[4,7,'dia','com'],[3,5,'dia','com']];
+const clip=(b,dx,dy)=>{const t=Math.min((b[3]/2)/Math.abs(dx||1e-9),24/Math.abs(dy||1e-9));return[b[1]+dx*t,b[2]+dy*t]};
+$('#bp').innerHTML=`<defs><marker id="tri" markerWidth="14" markerHeight="14" refX="12" refY="7" orient="auto"><path d="M1 1L13 7L1 13Z" fill="#0b1320" stroke="#ffd100" stroke-width="1.5"/></marker><marker id="dia" markerWidth="16" markerHeight="12" refX="14" refY="6" orient="auto"><path d="M1 6L7 1L14 6L7 11Z" fill="#ffd100"/></marker><marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#ffd100" stroke-width="2"/></marker></defs>`+
+LK.map(([a,b,m,p])=>{const A1=BX[a],B1=BX[b],dx=B1[1]-A1[1],dy=B1[2]-A1[2],s=clip(A1,dx,dy),e=clip(B1,-dx,-dy);return`<line class="k" data-p="${p}" x1="${s[0]}" y1="${s[1]}" x2="${e[0]}" y2="${e[1]}" marker-end="url(#${m})"/>`}).join('')+
+BX.map(b=>`<g class="b" data-p="${b[5]}"><rect x="${b[1]-b[3]/2}" y="${b[2]-24}" width="${b[3]}" height="48" rx="10"/><text x="${b[1]}" y="${b[2]-3}" ${b[0]=='RoutingAlgorithm'?'font-style="italic"':''}>${b[0]}</text><text class="s" x="${b[1]}" y="${b[2]+14}">${b[4]}</text></g>`).join('');
+const pillar=k=>{document.querySelectorAll('#ch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));document.querySelectorAll('#bp [data-p]').forEach(n=>{const h=!k||n.dataset.p.split(' ').includes(k);n.classList.toggle('dim',!h);n.classList.toggle('hit',!!k&&h)});
+$('#why').innerHTML=k?`<b>${P[k][0]}</b>${P[k][1]}`:'<b>All five pillars</b>Choose a pillar to highlight the classes and relationships that demonstrate it.'};
+$('#ch').innerHTML='<button data-k="" aria-pressed="true">All</button>'+Object.keys(P).map(k=>`<button data-k="${k}" aria-pressed="false">${P[k][0]}</button>`).join('');$('#ch').onclick=e=>{const b=e.target.closest('button');if(b)pillar(b.dataset.k)};
+base();setTimeout(demo,1400);
+</script>
+</body>
+</html>
